@@ -1,0 +1,124 @@
+from machine import Pin
+import neopixel
+import time
+import random
+
+
+l1 = Pin(21, Pin.OUT)
+l2 = Pin(2, Pin.OUT)
+l3 = Pin(22, Pin.OUT)
+l4 = Pin(18, Pin.OUT)
+l5 = Pin(23, Pin.OUT)
+
+
+pb1 = Pin(13, Pin.IN, Pin.PULL_UP)
+pb2 = Pin(14, Pin.IN, Pin.PULL_UP)
+pb3 = Pin(27, Pin.IN, Pin.PULL_UP)
+pb4 = Pin(26, Pin.IN, Pin.PULL_UP)
+pb5 = Pin(25, Pin.IN, Pin.PULL_UP)
+
+
+life1 = Pin(33, Pin.OUT)
+life2 = Pin(32, Pin.OUT)
+life3 = Pin(4, Pin.OUT)
+
+
+np = neopixel.NeoPixel(Pin(5), 16)
+
+TIME_LIMIT = 1000
+STEPS_TO_WIN = 20
+
+#start
+l1.on()
+life1.on()
+life2.on()
+life3.on()
+print("Press tile 1 to start")
+
+while pb1.value() == 1:
+    time.sleep(0.1)
+
+l1.off()
+steps = 0
+lives = 3
+
+#game
+while steps < STEPS_TO_WIN and lives > 0:
+
+    target = random.randint(1,5)
+
+    l1.off()
+    l2.off()
+    l3.off()
+    l4.off()
+    l5.off()
+
+    if target == 1: l1.on()
+    if target == 2: l2.on()
+    if target == 3: l3.on()
+    if target == 4: l4.on()
+    if target == 5: l5.on()
+
+    start = time.ticks_ms()
+    pressed = 0
+
+    # timer
+    while True:
+
+        elapsed = time.ticks_diff(time.ticks_ms(), start)
+
+        pixels_on = (elapsed * 16) // TIME_LIMIT
+        if pixels_on > 16:
+            pixels_on = 16
+
+        for i in range(16):
+            if i < pixels_on:
+                np[i] = (0,50,0)
+            else:
+                np[i] = (0,0,0)
+        np.write()
+
+        if target == 1 and pb1.value() == 0: pressed = 1
+        if target == 2 and pb2.value() == 0: pressed = 1
+        if target == 3 and pb3.value() == 0: pressed = 1
+        if target == 4 and pb4.value() == 0: pressed = 1
+        if target == 5 and pb5.value() == 0: pressed = 1
+
+        if pressed == 1 or elapsed >= TIME_LIMIT:
+            break
+
+    # neopixels
+    for i in range(16):
+        np[i] = (0,0,0)
+    np.write()
+
+    # endresult
+    if pressed == 1:
+        steps += 1
+        print("Step", steps)
+    else:
+        lives -= 1
+        print("Life lost! Lives left:", lives)
+
+        if lives == 2: life3.off()
+        if lives == 1: life2.off()
+        if lives == 0: life1.off()
+
+        time.sleep(2)
+
+# gameend
+if steps == STEPS_TO_WIN:
+    print("YOU WIN!")
+    while True:
+        # fill strip gradually
+        for pos in range(16):
+            np[pos] = (0, 50, 50)
+            np.write()
+            time.sleep(0.08)
+        for i in range(16):
+            np[i] = (0, 0, 0)
+        np.write()
+    
+
+if lives == 0:
+    print("GAME OVER")
